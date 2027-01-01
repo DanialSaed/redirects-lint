@@ -8,17 +8,19 @@ const { findShadowedRules } = require('../src/shadow');
 const { findRedirectLoops } = require('../src/loops');
 const { findLimitErrors } = require('../src/limits');
 
+const FORMATS = ['text', 'json'];
+
 const USAGE = [
-  'Usage: redirects-lint [--platform cloudflare|netlify] [--help] [--version] <file>',
+  'Usage: redirects-lint [--platform cloudflare|netlify] [--format text|json] [--help] [--version] <file>',
   '',
   'Checks a _redirects file for syntax errors, shadowed rules, redirect loops',
-  'and platform limits. Default platform: cloudflare.',
+  'and platform limits. Default platform: cloudflare. Default format: text.',
   'Exit codes: 0 no problems, 1 problems found, 2 usage or read error.',
   '',
 ].join('\n');
 
 function parseArgs(argv) {
-  const args = { platform: 'cloudflare', files: [], help: false, version: false, error: null };
+  const args = { platform: 'cloudflare', format: 'text', files: [], help: false, version: false, error: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help') {
@@ -32,6 +34,13 @@ function parseArgs(argv) {
         return args;
       }
       args.platform = value;
+    } else if (arg === '--format' || arg.startsWith('--format=')) {
+      const value = arg === '--format' ? argv[(i += 1)] : arg.slice('--format='.length);
+      if (!FORMATS.includes(value)) {
+        args.error = `--format must be one of: ${FORMATS.join(', ')}`;
+        return args;
+      }
+      args.format = value;
     } else if (arg.startsWith('-')) {
       args.error = `unknown option ${arg}`;
       return args;
@@ -40,6 +49,13 @@ function parseArgs(argv) {
     }
   }
   return args;
+}
+
+function formatProblems(file, problems, format) {
+  if (format === 'json') {
+    return `${JSON.stringify(problems.map((p) => ({ file, line: p.line, message: p.message })), null, 2)}\n`;
+  }
+  return problems.map((p) => `${file}:${p.line}: ${p.message}\n`).join('');
 }
 
 function main(argv) {
@@ -78,9 +94,7 @@ function main(argv) {
     ...limitErrors,
   ].sort((a, b) => a.line - b.line);
 
-  for (const problem of problems) {
-    process.stdout.write(`${file}:${problem.line}: ${problem.message}\n`);
-  }
+  process.stdout.write(formatProblems(file, problems, args.format));
   return problems.length === 0 ? 0 : 1;
 }
 
