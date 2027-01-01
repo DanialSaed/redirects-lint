@@ -1,15 +1,35 @@
-'use strict';
+﻿'use strict';
 
-// Parses a Cloudflare Pages _redirects file into rules and syntax errors.
-// Format per line: "source destination [code]". Lines starting with "#" are comments.
-// Source: https://developers.cloudflare.com/pages/configuration/redirects/
+// Parses a _redirects file into rules and syntax errors.
+// Format per line: "source destination [code] [!]". Lines starting with "#" are comments.
+// Platforms:
+//   cloudflare (default): https://developers.cloudflare.com/pages/configuration/redirects/
+//   netlify: https://docs.netlify.com/manage/routing/redirects/redirect-options/
 
-const DEFAULT_CODE = 302;
-const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
-const PROXY_CODE = 200;
-const MAX_LINE_LENGTH = 1000;
+const PLATFORMS = {
+  cloudflare: {
+    label: 'Cloudflare Pages',
+    defaultCode: 302,
+    codes: new Set([301, 302, 303, 307, 308, 200]),
+    maxLineLength: 1000,
+  },
+  netlify: {
+    label: 'Netlify',
+    defaultCode: 301,
+    codes: new Set([200, 301, 302, 404]),
+    maxLineLength: null,
+  },
+};
 
-function parseRedirects(text) {
+const PLATFORM_NAMES = Object.keys(PLATFORMS);
+
+function parseRedirects(text, options = {}) {
+  const platformName = options.platform || 'cloudflare';
+  const platform = PLATFORMS[platformName];
+  if (!platform) {
+    throw new Error(`unknown platform "${platformName}"; use one of: ${PLATFORM_NAMES.join(', ')}`);
+  }
+
   const rules = [];
   const errors = [];
 
@@ -19,41 +39,54 @@ function parseRedirects(text) {
     if (trimmed === '' || trimmed.startsWith('#')) {
       return;
     }
-    if (raw.length > MAX_LINE_LENGTH) {
-      errors.push({ line, message: `line is longer than ${MAX_LINE_LENGTH} characters` });
+    if (platform.maxLineLength !== null && raw.length > platform.maxLineLength) {
+      errors.push({ line, message: `line is longer than ${platform.maxLineLength} characters` });
       return;
     }
 
     const fields = trimmed.split(/\s+/);
+    let force = false;
+
+    // Netlify: a forced rule ends in "!" (as its own field, or appended to the status).
+    if (platformName === 'netlify' && fields[fields.length - 1] === '!') {
+      force = true;
+      fields.pop();
+    }
+
     if (fields.length < 2 || fields.length > 3) {
       errors.push({ line, message: 'expected "source destination [code]"' });
       return;
     }
 
-    const [from, to, codeText] = fields;
+    let [from, to, codeText] = fields;
     if (!from.startsWith('/')) {
       errors.push({ line, message: `source "${from}" must start with "/"` });
       return;
     }
 
-    let status = DEFAULT_CODE;
+    let status = platform.defaultCode;
     if (codeText !== undefined) {
+      if (platformName === 'netlify' && codeText.endsWith('!')) {
+        force = true;
+        codeText = codeText.slice(0, -1);
+      }
       const code = Number(codeText);
       if (!Number.isInteger(code)) {
         errors.push({ line, message: `status "${codeText}" is not a number` });
         return;
       }
-      if (!REDIRECT_CODES.has(code) && code !== PROXY_CODE) {
-        errors.push({ line, message: `status ${code} is not supported by Cloudflare Pages` });
+      if (!platform.codes.has(code)) {
+        errors.push({ line, message: `status ${code} is not supported by ${platform.label}` });
         return;
       }
       status = code;
     }
 
-    rules.push({ line, from, to, status });
+    rules.push({ line, from, to, status, force });
   });
 
   return { rules, errors };
 }
 
-module.exports = { parseRedirects };
+module.exports = { parseRedirects, PLATFORM_NAMES };
+

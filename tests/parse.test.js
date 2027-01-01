@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,7 +7,7 @@ const { parseRedirects } = require('../src/parse');
 test('parses source, destination and default 302', () => {
   const { rules, errors } = parseRedirects('/old /new\n');
   assert.deepEqual(errors, []);
-  assert.deepEqual(rules, [{ line: 1, from: '/old', to: '/new', status: 302 }]);
+  assert.deepEqual(rules, [{ line: 1, from: '/old', to: '/new', status: 302, force: false }]);
 });
 
 test('reads an explicit status code', () => {
@@ -60,3 +60,4 @@ test('reports a line longer than 1000 characters', () => {
   const { errors } = parseRedirects(longLine);
   assert.match(errors[0].message, /longer than 1000/);
 });
+
