@@ -1,0 +1,7 @@
+# example
+/old /new 301
+/a /b
+/b /a
+/old /again
+/blog/* /posts/:splat
+/x /y 404

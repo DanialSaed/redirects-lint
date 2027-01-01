@@ -1,20 +1,42 @@
 # redirects-lint
 
-A linter for `_redirects` files used by Cloudflare Pages and Netlify. It is meant to run in CI and fail the build when a redirect file is wrong in a way the platform will silently ignore.
+A command-line linter for Cloudflare Pages `_redirects` files. Run it in CI so a broken redirect fails the build instead of quietly doing nothing on your live site.
 
-**Status: 0.1.0 is a skeleton.** It only supports `--help` and `--version`. Linting is not implemented yet.
+Cloudflare ignores some mistakes without any warning: a line it cannot parse, a rule that never runs because an earlier rule has the same source, a redirect loop, or a file past the platform limits. `redirects-lint` reports them with file and line numbers.
 
-## The problem
-
-A `_redirects` file is plain text, and the platforms do not reject many mistakes. A rule that is listed after an earlier rule with the same source never runs. A rule that sends a page back to itself loops. Cloudflare Pages stops at 2,000 static and 100 dynamic redirects. Nothing warns you about any of this until a visitor hits a 404 or a loop.
-
-## Planned usage (not implemented yet)
+## Usage
 
 ```sh
-npx redirects-lint _redirects
+npx redirects-lint public/_redirects
 ```
 
-The planned checks are shadowed rules, redirect loops, and Cloudflare's limits. The exact rules and exit codes will be documented when they exist.
+Example, using [docs/example-redirects.txt](docs/example-redirects.txt):
+
+```
+$ redirects-lint docs/example-redirects.txt
+docs/example-redirects.txt:3: redirect loop: /a -> /b -> /a
+docs/example-redirects.txt:5: source "/old" is already used on line 2; this rule never runs
+docs/example-redirects.txt:7: status 404 is not supported by Cloudflare Pages
+```
+
+Exit codes: `0` no problems, `1` problems found, `2` usage or read error.
+
+## What it checks
+
+| Check | Example |
+| --- | --- |
+| Syntax: one or two or three fields, source starts with `/`, status is 301, 302, 303, 307, 308 or 200, lines up to 1,000 characters | `/a` on its own |
+| Shadowed rules: a later rule with the same source never runs | `/old /new` then `/old /other` |
+| Redirect loops between static paths | `/a /b` and `/b /a` |
+| Platform limits: 2,000 static and 100 dynamic redirects per file | the 2,001st static rule |
+
+Comments (`#`) and blank lines are skipped. Line endings can be LF or CRLF.
+
+## Scope
+
+- Cloudflare Pages only. Netlify `_redirects` syntax is not supported yet.
+- Exact comparisons only. `/a` and `/a/` are different sources. Splats and placeholders are not followed when looking for loops.
+- Not checked: how overlapping splat and placeholder patterns resolve, or Pages Functions routes that ignore `_redirects`.
 
 ## Development
 
@@ -23,7 +45,7 @@ npm run lint
 npm test
 ```
 
-No runtime dependencies. Requires Node.js 22 or newer.
+No runtime dependencies. Requires Node.js 22 or newer. Design notes are in [docs/design.md](docs/design.md).
 
 ## License
 
