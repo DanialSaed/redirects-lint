@@ -67,3 +67,11 @@ test('a missing file exits 2 with a message', () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /cannot read/);
 });
+
+test('a duplicated source exits 1 and names the earlier line', () => {
+  withFile('/a /one\n/a /two\n', (file) => {
+    const result = run([file]);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /:2: source "\/a" is already used on line 1/);
+  });
+});
