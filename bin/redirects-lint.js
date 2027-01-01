@@ -8,10 +8,19 @@ const { findShadowedRules } = require('../src/shadow');
 const { findRedirectLoops } = require('../src/loops');
 const { findLimitErrors } = require('../src/limits');
 
-const FORMATS = ['text', 'json'];
+const FORMATS = ['text', 'json', 'github'];
+
+// GitHub workflow command escaping: https://docs.github.com/actions/reference/workflow-commands-for-github-actions
+function escapeData(value) {
+  return value.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+}
+
+function escapeProperty(value) {
+  return escapeData(value).replace(/:/g, '%3A').replace(/,/g, '%2C');
+}
 
 const USAGE = [
-  'Usage: redirects-lint [--platform cloudflare|netlify] [--format text|json] [--help] [--version] <file>',
+  'Usage: redirects-lint [--platform cloudflare|netlify] [--format text|json|github] [--help] [--version] <file>',
   '',
   'Checks a _redirects file for syntax errors, shadowed rules, redirect loops',
   'and platform limits. Default platform: cloudflare. Default format: text.',
@@ -54,6 +63,12 @@ function parseArgs(argv) {
 function formatProblems(file, problems, format) {
   if (format === 'json') {
     return `${JSON.stringify(problems.map((p) => ({ file, line: p.line, message: p.message })), null, 2)}\n`;
+  }
+  if (format === 'github') {
+    // Shows each problem as an error annotation on its line in a pull request.
+    return problems
+      .map((p) => `::error file=${escapeProperty(file)},line=${p.line}::${escapeData(p.message)}\n`)
+      .join('');
   }
   return problems.map((p) => `${file}:${p.line}: ${p.message}\n`).join('');
 }

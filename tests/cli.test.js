@@ -133,3 +133,21 @@ test('an unknown --format is a usage error', () => {
     assert.match(result.stderr, /--format must be one of: text, json/);
   });
 });
+
+test('--format github prints an error annotation per problem', () => {
+  withFile('/a /b\n/a /c\n', (file) => {
+    const result = run(['--format', 'github', file]);
+    assert.equal(result.status, 1);
+    const lines = result.stdout.trim().split('\n');
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /^::error file=.*,line=2::source "\/a" is already used on line 1; this rule never runs$/);
+  });
+});
+
+test('--format github escapes percent signs so annotation text is not mangled', () => {
+  withFile('/50%25 /b\n/50%25 /c\n', (file) => {
+    const result = run(['--format', 'github', file]);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /::source "\/50%2525" is already used/);
+  });
+});
