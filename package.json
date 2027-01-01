@@ -7,13 +7,14 @@
     "redirects-lint": "bin/redirects-lint.js"
   },
   "files": [
-    "bin"
+    "bin",
+    "src"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "lint": "node --check bin/redirects-lint.js",
+    "lint": "node --check bin/redirects-lint.js && node --check src/parse.js",
     "test": "node --test"
   },
   "repository": {
