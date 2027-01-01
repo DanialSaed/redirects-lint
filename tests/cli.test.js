@@ -75,3 +75,11 @@ test('a duplicated source exits 1 and names the earlier line', () => {
     assert.match(result.stdout, /:2: source "\/a" is already used on line 1/);
   });
 });
+
+test('a redirect loop exits 1 and is reported with its line', () => {
+  withFile('/a /b\n/b /a\n', (file) => {
+    const result = run([file]);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /:1: redirect loop: \/a -> \/b -> \/a/);
+  });
+});
