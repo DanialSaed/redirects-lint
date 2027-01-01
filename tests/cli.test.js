@@ -3,6 +3,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const pkg = require('../package.json');
@@ -10,6 +12,17 @@ const BIN = path.join(__dirname, '..', 'bin', 'redirects-lint.js');
 
 function run(args) {
   return spawnSync(process.execPath, [BIN, ...args], { encoding: 'utf8' });
+}
+
+function withFile(contents, fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'redirects-lint-'));
+  const file = path.join(dir, '_redirects');
+  fs.writeFileSync(file, contents);
+  try {
+    return fn(file);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 test('--help prints usage and exits 0', () => {
@@ -30,9 +43,27 @@ test('no arguments prints usage to stderr and exits 2', () => {
   assert.match(result.stderr, /^Usage: redirects-lint/);
 });
 
-test('a file argument exits 2 and says linting is not implemented yet', () => {
-  const result = run(['_redirects']);
+test('a valid file exits 0 with no output', () => {
+  withFile('/a /b 301\n', (file) => {
+    const result = run([file]);
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout, '');
+  });
+});
+
+test('a file with a syntax error exits 1 and prints file:line', () => {
+  withFile('/a /b\n/only-one\n', (file) => {
+    const result = run([file]);
+    assert.equal(result.status, 1);
+    assert.equal(
+      result.stdout,
+      `${file}:2: expected "source destination [code]"\n`,
+    );
+  });
+});
+
+test('a missing file exits 2 with a message', () => {
+  const result = run([path.join(os.tmpdir(), 'no-such-redirects-file-xyz')]);
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /linting is not implemented yet/);
-  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /cannot read/);
 });
