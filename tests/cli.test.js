@@ -106,3 +106,30 @@ test('an unknown platform is a usage error', () => {
     assert.match(result.stderr, /--platform must be one of/);
   });
 });
+
+test('--format json prints one object per problem with file, line and message', () => {
+  withFile('/a /b\n/a /c\n', (file) => {
+    const result = run(['--format', 'json', file]);
+    assert.equal(result.status, 1);
+    const parsed = JSON.parse(result.stdout);
+    assert.deepEqual(parsed, [
+      { file, line: 2, message: 'source "/a" is already used on line 1; this rule never runs' },
+    ]);
+  });
+});
+
+test('--format json prints an empty array and exit 0 for a clean file', () => {
+  withFile('/a /b\n', (file) => {
+    const result = run(['--format=json', file]);
+    assert.equal(result.status, 0);
+    assert.deepEqual(JSON.parse(result.stdout), []);
+  });
+});
+
+test('an unknown --format is a usage error', () => {
+  withFile('/a /b\n', (file) => {
+    const result = run(['--format', 'xml', file]);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /--format must be one of: text, json/);
+  });
+});
