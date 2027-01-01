@@ -6,8 +6,11 @@ Cloudflare ignores some mistakes without any warning: a line it cannot parse, a 
 
 ## Usage
 
+Install from GitHub (not on npm yet):
+
 ```sh
-npx redirects-lint public/_redirects
+npm install -g github:DanialSaed/redirects-lint
+redirects-lint public/_redirects
 ```
 
 Example, using [docs/example-redirects.txt](docs/example-redirects.txt):
