@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const pkg = require('../package.json');
 const { parseRedirects } = require('../src/parse');
 const { findShadowedRules } = require('../src/shadow');
+const { findRedirectLoops } = require('../src/loops');
 
 const USAGE = [
   'Usage: redirects-lint [--help] [--version] <file>',
@@ -38,7 +39,7 @@ function main(argv) {
   }
 
   const { rules, errors } = parseRedirects(text);
-  const problems = [...errors, ...findShadowedRules(rules)].sort((a, b) => a.line - b.line);
+  const problems = [...errors, ...findShadowedRules(rules), ...findRedirectLoops(rules)].sort((a, b) => a.line - b.line);
   for (const error of problems) {
     process.stdout.write(`${files[0]}:${error.line}: ${error.message}\n`);
   }
