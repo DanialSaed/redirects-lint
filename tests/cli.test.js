@@ -83,3 +83,26 @@ test('a redirect loop exits 1 and is reported with its line', () => {
     assert.match(result.stdout, /:1: redirect loop: \/a -> \/b -> \/a/);
   });
 });
+
+test('--platform netlify accepts a netlify-only status and a forced rule', () => {
+  withFile('/store /closed 404\n/best /cats.html 200!\n', (file) => {
+    const result = run(['--platform', 'netlify', file]);
+    assert.equal(result.status, 0);
+  });
+});
+
+test('--platform cloudflare rejects a netlify forced rule', () => {
+  withFile('/best /cats.html 200!\n', (file) => {
+    const result = run(['--platform=cloudflare', file]);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /:1: status "200!" is not a number/);
+  });
+});
+
+test('an unknown platform is a usage error', () => {
+  withFile('/a /b\n', (file) => {
+    const result = run(['--platform', 'vercel', file]);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /--platform must be one of/);
+  });
+});
