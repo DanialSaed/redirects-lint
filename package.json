@@ -14,7 +14,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "lint": "node --check bin/redirects-lint.js && node --check src/parse.js",
+    "lint": "node --check bin/redirects-lint.js && node --check src/parse.js && node --check src/shadow.js",
     "test": "node --test"
   },
   "repository": {
