@@ -1,0 +1,30 @@
+{
+  "name": "redirects-lint",
+  "version": "0.1.0",
+  "description": "Lint _redirects files for Cloudflare Pages and Netlify: shadowed rules, redirect loops, platform limits.",
+  "license": "MIT",
+  "bin": {
+    "redirects-lint": "bin/redirects-lint.js"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "node --check bin/redirects-lint.js",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DanialSaed/redirects-lint.git"
+  },
+  "keywords": [
+    "redirects",
+    "_redirects",
+    "cloudflare-pages",
+    "netlify",
+    "linter"
+  ]
+}
